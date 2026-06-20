@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OmniFlow // Helpdesk & Ticketing System</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Application CSS -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-icon">
+          <i data-lucide="layers"></i>
+        </div>
+        <span class="brand-text">OmniFlow</span>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <div class="nav-item active" data-view="dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </div>
+        <div class="nav-item" data-view="tickets">
+          <i data-lucide="ticket"></i>
+          <span>Tickets</span>
+        </div>
+        <div class="nav-item" data-view="kanban">
+          <i data-lucide="kanban"></i>
+          <span>Kanban Board</span>
+        </div>
+        <div class="nav-item" data-view="sla-rules">
+          <i data-lucide="shield-alert"></i>
+          <span>SLA Policies</span>
+        </div>
+        <div class="nav-item" data-view="settings">
+          <i data-lucide="settings"></i>
+          <span>Settings</span>
+        </div>
+      </nav>
+      
+      <div class="sidebar-footer">
+        <button class="theme-toggle-btn" id="theme-toggle">
+          <i data-lucide="moon" id="theme-icon"></i>
+          <span id="theme-text">Dark Mode</span>
+        </button>
+        <div class="user-profile">
+          <div class="avatar" id="current-user-avatar">CM</div>
+          <div class="profile-info">
+            <span class="profile-name">Chez M0th</span>
+            <span class="profile-role">Admin Agent</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WRAPPER -->
+    <main class="main-wrapper">
+      
+      <!-- TOP HEADER -->
+      <header class="top-header">
+        <div class="header-search">
+          <i data-lucide="search"></i>
+          <input type="text" id="global-search" placeholder="Search tickets by ID, title, or tags...">
+        </div>
+        
+        <div class="header-actions">
+          <button class="header-btn" id="notifications-btn" title="Notifications">
+            <i data-lucide="bell"></i>
+            <span class="badge-dot" id="notif-dot"></span>
+          </button>
+          
+          <button class="create-ticket-btn" id="header-new-ticket-btn">
+            <i data-lucide="plus-circle"></i>
+            New Ticket
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEW PANELS -->
+      
+      <!-- 1. DASHBOARD VIEW -->
+      <section id="dashboard-view" class="view-panel active">
+        <div class="view-header">
+          <div class="view-title-container">
+            <h2>Dashboard</h2>
+            <p>Welcome back, Chez. Here is your ticketing performance overview.</p>
+          </div>
+        </div>
+
+        <!-- KPI Grid -->
+        <div class="dashboard-kpi-grid">
+          <div class="glass-card kpi-card blue">
+            <div class="kpi-details">
+              <h3>Total Open</h3>
+              <div class="kpi-value" id="kpi-open-count">0</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="ticket"></i></div>
+          </div>
+          <div class="glass-card kpi-card amber">
+            <div class="kpi-details">
+              <h3>In Progress</h3>
+              <div class="kpi-value" id="kpi-progress-count">0</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="play-circle"></i></div>
+          </div>
+          <div class="glass-card kpi-card red">
+            <div class="kpi-details">
+              <h3>SLA Breached</h3>
+              <div class="kpi-value" id="kpi-breach-count">0</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="clock"></i></div>
+          </div>
+          <div class="glass-card kpi-card green">
+            <div class="kpi-details">
+              <h3>Resolved Today</h3>
+              <div class="kpi-value" id="kpi-resolved-count">0</div>
+            </div>
+            <div class="kpi-icon"><i data-lucide="check-circle2"></i></div>
+          </div>
+        </div>
+
+        <!-- Charts & SLA Summary -->
+        <div class="dashboard-charts-grid">
+          <div class="glass-card">
+            <div class="chart-card-header">
+              <h3>Ticket Volumes & Resolution Rate</h3>
+              <div class="chart-legend-placeholder"></div>
+            </div>
+            <div class="chart-container">
+              <canvas id="analytics-chart"></canvas>
+            </div>
+          </div>
+          
+          <div class="glass-card">
+            <div class="chart-card-header">
+              <h3>SLA Breach Threat Warning</h3>
+            </div>
+            <div class="dashboard-sla-overview" id="dashboard-sla-warnings">
+              <!-- SLA Warnings dynamic list -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Tickets Table -->
+        <div class="glass-card recent-tickets-section">
+          <h3>Recent Active Tickets</h3>
+          <div class="table-container">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Ticket ID</th>
+                  <th>Title</th>
+                  <th>Assignee</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>SLA Resolution</th>
+                </tr>
+              </thead>
+              <tbody id="recent-tickets-tbody">
+                <!-- Dynamically populated rows -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. TICKETS LIST VIEW -->
+      <section id="tickets-view" class="view-panel">
+        <div class="view-header">
+          <div class="view-title-container">
+            <h2>Service Tickets</h2>
+            <p>Monitor, search, filter and audit all helpdesk records.</p>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <!-- Filters bar -->
+          <div class="tickets-filters">
+            <div class="filter-group">
+              <select class="filter-select" id="filter-status">
+                <option value="ALL">All Statuses</option>
+                <option value="Open">Open</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Pending Customer">Pending Customer</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Closed">Closed</option>
+              </select>
+              <select class="filter-select" id="filter-priority">
+                <option value="ALL">All Priorities</option>
+                <option value="Urgent">Urgent</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+              <select class="filter-select" id="filter-assignee">
+                <option value="ALL">All Assignees</option>
+                <option value="ME">Assigned to Me</option>
+                <option value="UNASSIGNED">Unassigned</option>
+              </select>
+            </div>
+            
+            <div class="filter-group">
+              <span id="ticket-total-count" style="font-size: 13px; color: var(--text-secondary);">Showing 0 tickets</span>
+            </div>
+          </div>
+
+          <!-- Data Grid -->
+          <div class="table-container">
+            <table class="custom-table" id="tickets-list-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Ticket Subject</th>
+                  <th>Category</th>
+                  <th>Priority</th>
+                  <th>Assignee</th>
+                  <th>Status</th>
+                  <th>SLA Time Left</th>
+                </tr>
+              </thead>
+              <tbody id="tickets-list-tbody">
+                <!-- Dynamically populated tickets -->
+              </tbody>
+            </table>
+            
+            <!-- Empty state -->
+            <div class="empty-state" id="tickets-empty-state" style="display: none;">
+              <i data-lucide="folder-open"></i>
+              <h4>No tickets found</h4>
+              <p>Try refining your filters or create a new ticket to get started.</p>
+            </div>
+          </div>
+
+          <!-- Pagination -->
+          <div class="pagination-controls">
+            <span id="pagination-info">Showing page 1 of 1</span>
+            <div class="pagination-buttons">
+              <button class="pagination-btn" id="prev-page-btn" disabled>Previous</button>
+              <button class="pagination-btn" id="next-page-btn" disabled>Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. KANBAN BOARD VIEW -->
+      <section id="kanban-view" class="view-panel">
+        <div class="view-header">
+          <div class="view-title-container">
+            <h2>Kanban Board</h2>
+            <p>Drag and drop tickets to quickly progress issues through stages.</p>
+          </div>
+        </div>
+
+        <div class="kanban-board">
+          <!-- Column: Open -->
+          <div class="kanban-column" data-status="Open">
+            <div class="kanban-column-header">
+              <div class="kanban-column-title">
+                <i data-lucide="circle-dot" style="color: var(--info);"></i>
+                <span>Open</span>
+              </div>
+              <span class="kanban-count-badge" id="kanban-count-open">0</span>
+            </div>
+            <div class="kanban-cards-container" id="kanban-container-open">
+              <!-- Drag cards -->
+            </div>
+          </div>
+
+          <!-- Column: In Progress -->
+          <div class="kanban-column" data-status="In Progress">
+            <div class="kanban-column-header">
+              <div class="kanban-column-title">
+                <i data-lucide="play" style="color: var(--warning);"></i>
+                <span>In Progress</span>
+              </div>
+              <span class="kanban-count-badge" id="kanban-count-progress">0</span>
+            </div>
+            <div class="kanban-cards-container" id="kanban-container-progress">
+              <!-- Drag cards -->
+            </div>
+          </div>
+
+          <!-- Column: Pending Customer -->
+          <div class="kanban-column" data-status="Pending Customer">
+            <div class="kanban-column-header">
+              <div class="kanban-column-title">
+                <i data-lucide="help-circle" style="color: var(--accent);"></i>
+                <span>Pending Client</span>
+              </div>
+              <span class="kanban-count-badge" id="kanban-count-pending">0</span>
+            </div>
+            <div class="kanban-cards-container" id="kanban-container-pending">
+              <!-- Drag cards -->
+            </div>
+          </div>
+
+          <!-- Column: Resolved -->
+          <div class="kanban-column" data-status="Resolved">
+            <div class="kanban-column-header">
+              <div class="kanban-column-title">
+                <i data-lucide="check-check" style="color: var(--success);"></i>
+                <span>Resolved</span>
+              </div>
+              <span class="kanban-count-badge" id="kanban-count-resolved">0</span>
+            </div>
+            <div class="kanban-cards-container" id="kanban-container-resolved">
+              <!-- Drag cards -->
+            </div>
+          </div>
+
+          <!-- Column: Closed -->
+          <div class="kanban-column" data-status="Closed">
+            <div class="kanban-column-header">
+              <div class="kanban-column-title">
+                <i data-lucide="lock" style="color: var(--text-muted);"></i>
+                <span>Closed</span>
+              </div>
+              <span class="kanban-count-badge" id="kanban-count-closed">0</span>
+            </div>
+            <div class="kanban-cards-container" id="kanban-container-closed">
+              <!-- Drag cards -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. SLA RULES VIEW -->
+      <section id="sla-rules-view" class="view-panel">
+        <div class="view-header">
+          <div class="view-title-container">
+            <h2>SLA Policies</h2>
+            <p>Configuration guidelines defining response and resolution timelines.</p>
+          </div>
+        </div>
+
+        <div class="sla-rules-grid">
+          <!-- Urgent -->
+          <div class="glass-card sla-rule-card urgent">
+            <div class="sla-rule-header">
+              <h4>Urgent Priority Policy</h4>
+              <span class="badge" style="background-color: rgba(239, 68, 68, 0.1); color: #ef4444;">1 Hr Response</span>
+            </div>
+            <div class="sla-rule-metrics">
+              <div class="sla-rule-row">
+                <span>First Response Target</span>
+                <span class="sla-rule-value">1 hour</span>
+              </div>
+              <div class="sla-rule-row">
+                <span>Full Resolution Target</span>
+                <span class="sla-rule-value">4 hours</span>
+              </div>
+              <div class="sla-rule-row">
+                <span>Alert Warning Threshold</span>
+                <span class="sla-rule-value">30 minutes left</span>
+              </div>
+              <div class="sla-rule-row">
+                <span>Notification Target</span>
+                <span class="sla-rule-value">Immediate (PagerDuty/Slack)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- High -->
+          <div class="glass-card sla-rule-card high">
+            <div class="sla-rule-header">
+              <h4>High Priority Policy</h4>
+              <span class="badge" style="background-color: rgba(249, 115, 22, 0.1); color: #f97316;">4 Hr Response</span>
+            </div>
+            <div class="sla-rule-metrics">
+              <div class="sla-rule-row">
+                <span>First Response Target</span>
+                <span class="sla-rule-value">4 hours</span>
+              </div>
+              <div class="sla-rule-row">
+                <span>Full Resolution Target</span>
+                <span class="sla-rule-value">12 hours</span>
+              </div>
+              <div class="sla-rule-row">
+                <span>Alert Warning Threshold</span>
+                <span class="sla-rule-value">2 hours left</span>
+              </div>
+              <div class="sla-rule-row">
+                <span>Notification Target</span>
+                <span class="sla-rule-value">Email notification</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Medium -->
+          <div class="glass-card sla-rule-card medium">
+            <div class="sla-rule-header">
+              <h4>Medium Priority Policy</h4>
+              <span class="badge" style="background-color: rgba(234, 179, 8, 0.1); color: #eab308;">8 Hr Response</span>
+            </div>
+            <div class="sla-rule-metrics">
+              <div class="sla-rule-row">
+                <span>First Response Target</span>
+                <span class="sla-rule-value">8 hours</span>
+              </div>
+              <div class="sla-rule-row">
+                <span>Full Resolution Target</span>
+                <span class="sla-rule-value">24 hours</span>
+              </div>
+              <div class="sla-rule-row">
+                <span>Alert Warning Threshold</span>
+                <span class="sla-rule-value">4 hours left</span>
+              </div>
+              <div class="sla-rule-row">
+                <span>Notification Target</span>
+                <span class="sla-rule-value">Dashboard Alert Only</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Low -->
+          <div class="glass-card sla-rule-card low">
+            <div class="sla-rule-header">
+              <h4>Low Priority Policy</h4>
+              <span class="badge" style="background-color: rgba(59, 130, 246, 0.1); color: #3b82f6;">24 Hr Response</span>
+            </div>
+            <div class="sla-rule-metrics">
+              <div class="sla-rule-row">
+                <span>First Response Target</span>
+                <span class="sla-rule-value">24 hours</span>
+              </div>
+              <div class="sla-rule-row">
+                <span>Full Resolution Target</span>
+                <span class="sla-rule-value">72 hours</span>
+              </div>
+              <div class="sla-rule-row">
+                <span>Alert Warning Threshold</span>
+                <span class="sla-rule-value">8 hours left</span>
+              </div>
+              <div class="sla-rule-row">
+                <span>Notification Target</span>
+                <span class="sla-rule-value">None</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. TICKET DETAILS VIEW -->
+      <section id="ticket-detail-view" class="view-panel">
+        <div class="view-header">
+          <div class="view-title-container">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 8px;">
+              <button class="btn-secondary" id="detail-back-btn" style="padding: 6px 12px;">
+                <i data-lucide="arrow-left" style="width: 14px; height: 14px; vertical-align: middle;"></i> Back
+              </button>
+              <span id="detail-ticket-id" style="font-family: monospace; font-weight: 700; color: var(--text-muted);">TKT-000</span>
+            </div>
+            <h2 id="detail-ticket-title">Loading Ticket Title...</h2>
+            <div class="detail-meta-horizontal">
+              <span>Category: <strong id="detail-ticket-category">Core Ops</strong></span>
+              <span>•</span>
+              <span>Opened: <strong id="detail-ticket-created">Just now</strong></span>
+            </div>
+          </div>
+          <div>
+            <span class="badge" id="detail-ticket-status-badge">Status</span>
+          </div>
+        </div>
+
+        <div class="detail-grid">
+          <!-- Main Area (Description & Comments) -->
+          <div class="detail-main">
+            <!-- Description -->
+            <div class="glass-card detail-desc-card">
+              <h3>Problem Description</h3>
+              <p class="detail-desc-text" id="detail-ticket-desc">Loading ticket description details...</p>
+            </div>
+
+            <!-- Comments/Activity Log -->
+            <div class="glass-card detail-comments-card">
+              <h3>Discussion & Activity</h3>
+              <div class="comments-list" id="detail-comments-container">
+                <!-- Dynamically generated comments -->
+              </div>
+              
+              <div class="add-comment-box">
+                <textarea class="add-comment-textarea" id="new-comment-text" placeholder="Type a message or internal note here..."></textarea>
+                <div class="comment-submit-row">
+                  <button class="btn-primary" id="submit-comment-btn">
+                    <i data-lucide="send" style="width: 13px; height: 13px; vertical-align: middle; margin-right: 4px;"></i> Post Message
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sidebar details (Assignment, Status, SLA, Audit timeline) -->
+          <div class="detail-sidebar">
+            
+            <!-- Actions Widget -->
+            <div class="glass-card">
+              <div class="meta-field">
+                <span class="meta-field-label">Assigned Agent</span>
+                <select class="meta-select" id="detail-assignee-select">
+                  <!-- Dynamically populated list of agents -->
+                </select>
+              </div>
+
+              <div class="meta-field">
+                <span class="meta-field-label">Ticket Status</span>
+                <select class="meta-select" id="detail-status-select">
+                  <option value="Open">Open</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Pending Customer">Pending Customer</option>
+                  <option value="Resolved">Resolved</option>
+                  <option value="Closed">Closed</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- SLA Counter Widget -->
+            <div class="glass-card sla-detail-card" id="detail-sla-card">
+              <div class="meta-field">
+                <span class="meta-field-label">SLA Tier Policies</span>
+                <div style="font-weight: 700; margin-top: 4px;" id="detail-sla-tier-name">URGENT</div>
+              </div>
+
+              <div class="meta-field" style="margin-top: 12px;">
+                <span class="meta-field-label">First Response Target</span>
+                <div class="sla-status-timer">
+                  <span id="detail-sla-resp-label">Response:</span>
+                  <strong class="sla-time on-time" id="detail-sla-resp-time">00:00:00</strong>
+                </div>
+              </div>
+
+              <div class="meta-field">
+                <span class="meta-field-label">Resolution Target</span>
+                <div class="sla-status-timer">
+                  <span>Resolution:</span>
+                  <strong class="sla-time on-time" id="detail-sla-resol-time">00:00:00</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Audit Trail Timeline -->
+            <div class="glass-card">
+              <span class="meta-field-label" style="display: block; margin-bottom: 16px;">Audit Trail History</span>
+              <div class="timeline-list" id="detail-timeline-container">
+                <!-- Timeline items -->
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. CREATE TICKET VIEW -->
+      <section id="create-ticket-view" class="view-panel">
+        <div class="view-header">
+          <div class="view-title-container">
+            <h2>Create New Ticket</h2>
+            <p>Log a new helpdesk service request on behalf of a user.</p>
+          </div>
+        </div>
+
+        <div class="glass-card form-card">
+          <form id="create-ticket-form">
+            <div class="form-group">
+              <label for="ticket-title">Ticket Subject / Title</label>
+              <input type="text" class="form-input" id="ticket-title" placeholder="Describe the issue briefly..." required>
+            </div>
+
+            <div class="form-group-row">
+              <div class="form-group">
+                <label for="ticket-category">Category</label>
+                <select class="form-select" id="ticket-category" required>
+                  <option value="Technical Support">Technical Support</option>
+                  <option value="Billing & Accounts">Billing & Accounts</option>
+                  <option value="Security & Access">Security & Access</option>
+                  <option value="Core Ops & Cloud">Core Ops & Cloud</option>
+                  <option value="General Question">General Question</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="ticket-priority">Priority & SLA Tier</label>
+                <select class="form-select" id="ticket-priority" required>
+                  <option value="Low">Low (72h SLA)</option>
+                  <option value="Medium" selected>Medium (24h SLA)</option>
+                  <option value="High">High (12h SLA)</option>
+                  <option value="Urgent">Urgent (4h SLA)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="ticket-assignee">Assign Initial Agent</label>
+              <select class="form-select" id="ticket-assignee" required>
+                <!-- Prepopulated agents -->
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="ticket-description">Detailed Description</label>
+              <textarea class="form-textarea" id="ticket-description" placeholder="Include steps to reproduce, hardware/software specifications, and error messages..." required></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" id="create-ticket-cancel-btn">Cancel</button>
+              <button type="submit" class="btn-primary">Submit Ticket</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- 7. SETTINGS VIEW -->
+      <section id="settings-view" class="view-panel">
+        <div class="view-header">
+          <div class="view-title-container">
+            <h2>Showcase Settings</h2>
+            <p>Manage demo parameters, mock data reset, and theme preferences.</p>
+          </div>
+        </div>
+
+        <div class="glass-card" style="max-width: 600px; margin-bottom: 24px;">
+          <h3 style="font-size: 16px; margin-bottom: 16px;">Demo Controls</h3>
+          <p style="font-size: 13.5px; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.5;">
+            This system runs entirely in your local browser using `localStorage`. If you wish to restore the template to its original state with the sample tickets and SLA timers, click the button below.
+          </p>
+          <div style="display: flex; gap: 12px;">
+            <button class="btn-primary" id="reset-mock-btn" style="background: var(--error);">
+              <i data-lucide="refresh-cw" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i> Reset Showcase Mock Data
+            </button>
+            <button class="btn-secondary" id="trigger-sla-breach-btn">
+              <i data-lucide="clock" style="width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;"></i> Force Demo SLA Breach
+            </button>
+          </div>
+        </div>
+
+        <div class="glass-card" style="max-width: 600px;">
+          <h3 style="font-size: 16px; margin-bottom: 16px;">Showcase Portfolio Context</h3>
+          <p style="font-size: 13.5px; color: var(--text-secondary); margin-bottom: 12px; line-height: 1.5;">
+            <strong>Developer:</strong> Chez M0th<br>
+            <strong>GitLab Profile:</strong> <a href="https://gitlab.com/chezm0th" target="_blank" style="color: var(--accent); font-weight: 500;">gitlab.com/chezm0th</a><br>
+            <strong>Portfolio Homepage:</strong> <a href="https://chezm0th.gitlab.io" target="_blank" style="color: var(--accent); font-weight: 500;">chezm0th.gitlab.io</a>
+          </p>
+          <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 16px 0;">
+          <p style="font-size: 12px; color: var(--text-muted); line-height: 1.4;">
+            This is a mock implementation of a high-performance Enterprise Helpdesk. Features like SLA timing engines, audit logging, and Kanban drag-and-drop are functional in this front-end demo using dynamic JavaScript timers.
+          </p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Application Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
